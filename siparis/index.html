@@ -72,8 +72,7 @@ h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:700;margin:0}
   var ic=document.getElementById('icerik');
   if(!k){ic.innerHTML='<div class="hata">Bağlantı eksik. Size gönderilen bağlantıyı kullanın.</div>';return;}
   fetch(URL+'/rest/v1/rpc/takip_durum',{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+ANON,'Content-Type':'application/json'},body:JSON.stringify({k:k})})
-  .then(function(r){return r.json()}).then(function(rows){
-    var d=Array.isArray(rows)?rows[0]:rows;
+  .then(function(r){return r.json()}).then(function(rows){var d=Array.isArray(rows)?rows[0]:rows;return d&&d.asama?d:yedek();},yedek).then(function(d){
     if(!d){ic.innerHTML='<div class="hata">'+(YENI?'Kayıt':'Sipariş')+' bulunamadı. Bağlantıyı kontrol edin ya da bize yazın.</div>';return;}
     var bekle=d.asama==='odeme_bekleniyor';
     var AD=bekle?BEKLE:ADIMLAR;
@@ -92,6 +91,12 @@ h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:700;margin:0}
     h+='<div class="not">Her ürün hat sanatı hocamızın elinden, tek tek üretilir. Sorunuz olursa WhatsApp\'tan yazabilirsiniz.</div>';
     ic.innerHTML=h;
   }).catch(function(){ic.innerHTML='<div class="hata">Şu an ulaşılamıyor, biraz sonra tekrar deneyin.</div>';});
+  function yedek(){ // veritabanı kapalıyken: /siparis/kayit/<sha256(k)>.json
+    return crypto.subtle.digest('SHA-256',new TextEncoder().encode(k)).then(function(b){
+      var h=Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('');
+      return fetch('/siparis/kayit/'+h+'.json',{cache:'no-store'});
+    }).then(function(r){if(!r.ok)throw 0;return r.json()});
+  }
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function tarih(t){try{return new Date(t).toLocaleDateString('tr-TR',{day:'numeric',month:'long'})}catch(e){return ''}}
 })();
